@@ -1,0 +1,25 @@
+{
+  "host": "192.168.60.50",
+  "op": "GET /status",
+  "n_requested": 40,
+  "gap_s": 2.0,
+  "off": {
+    "n": 40,
+    "min_ms": 37.36,
+    "max_ms": 61.62,
+    "mean_ms": 53.3,
+    "median_ms": 56.29,
+    "p95_ms": 59.39,
+    "stdev_ms": 5.94
+  },
+  "on": {
+    "n": 37,
+    "min_ms": 37.02,
+    "max_ms": 744.04,
+    "mean_ms": 88.5,
+    "median_ms": 58.27,
+    "p95_ms": 183.51,
+    "stdev_ms": 144.23
+  },
+  "delta_mean_ms": 35.2
+}

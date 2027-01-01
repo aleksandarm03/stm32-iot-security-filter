@@ -1,0 +1,162 @@
+{
+	"info": {
+		"name": "ONVIF WS-Security Lab",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"var crypto = require('crypto-js');",
+					"var username = \"admin\";",
+					"var password = pm.environment.get(\"cam_password\");",
+					"",
+					"// 1. Generisanje Nonce (nasumični string)",
+					"var nonceBytes = crypto.lib.WordArray.random(16);",
+					"var nonceBase64 = crypto.enc.Base64.stringify(nonceBytes);",
+					"",
+					"// 2. Generisanje Timestamp-a u ISO formatu",
+					"var date = new Date();",
+					"var created = date.toISOString();",
+					"",
+					"// 3. Generisanje Password Digest-a po ONVIF standardu",
+					"var createdHex = crypto.enc.Utf8.parse(created);",
+					"var passwordHex = crypto.enc.Utf8.parse(password);",
+					"var digestBase = nonceBytes.clone();",
+					"digestBase.concat(createdHex);",
+					"digestBase.concat(passwordHex);",
+					"var digest = crypto.SHA1(digestBase);",
+					"var passwordDigest = crypto.enc.Base64.stringify(digest);",
+					"",
+					"// 4. Kreiranje XML Headera",
+					"var wsSecurityHeader = `",
+					"<s:Header>",
+					"  <Security s:mustUnderstand=\"1\" xmlns=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd\">",
+					"    <UsernameToken>",
+					"      <Username>${username}</Username>",
+					"      <Password Type=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest\">${passwordDigest}</Password>",
+					"      <Nonce EncodingType=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary\">${nonceBase64}</Nonce>",
+					"      <Created xmlns=\"http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd\">${created}</Created>",
+					"    </UsernameToken>",
+					"  </Security>",
+					"</s:Header>`;",
+					"",
+					"// Čuvanje u lokalnu varijablu",
+					"pm.variables.set(\"wsSecurityHeader\", wsSecurityHeader);"
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"item": [
+		{
+			"name": "1. PTZ ContinuousMove",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/soap+xml; charset=utf-8",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" \r\n            xmlns:tptz=\"http://www.onvif.org/ver20/ptz/wsdl\" \r\n            xmlns:tt=\"http://www.onvif.org/ver10/schema\">\r\n  {{wsSecurityHeader}}\r\n  <s:Body>\r\n    <tptz:ContinuousMove>\r\n      <tptz:ProfileToken>PROFILE_000</tptz:ProfileToken>\r\n      <tptz:Velocity>\r\n        <tt:PanTilt x=\"0.5\" y=\"0.0\" space=\"http://www.onvif.org/ver10/tptz/PanTiltSpaces/VelocityGenericSpace\"/>\r\n      </tptz:Velocity>\r\n    </tptz:ContinuousMove>\r\n  </s:Body>\r\n</s:Envelope>"
+				},
+				"url": {
+					"raw": "http://192.168.60.50:6688/onvif/PTZ",
+					"protocol": "http",
+					"host": [
+						"192",
+						"168",
+						"60",
+						"50"
+					],
+					"port": "6688",
+					"path": [
+						"onvif",
+						"PTZ"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "2. SystemReboot",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/soap+xml; charset=utf-8",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" \r\n            xmlns:tds=\"http://www.onvif.org/ver10/device/wsdl\">\r\n  {{wsSecurityHeader}}\r\n  <s:Body>\r\n    <tds:SystemReboot/>\r\n  </s:Body>\r\n</s:Envelope>"
+				},
+				"url": {
+					"raw": "http://192.168.60.50:6688/onvif/PTZ",
+					"protocol": "http",
+					"host": [
+						"192",
+						"168",
+						"60",
+						"50"
+					],
+					"port": "6688",
+					"path": [
+						"onvif",
+						"PTZ"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "3. SetImagingSettings (IR Filter)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/soap+xml; charset=utf-8",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" \r\n            xmlns:timg=\"http://www.onvif.org/ver20/imaging/wsdl\"\r\n            xmlns:tt=\"http://www.onvif.org/ver10/schema\">\r\n  {{wsSecurityHeader}}\r\n  <s:Body>\r\n    <timg:SetImagingSettings>\r\n      <timg:VideoSourceToken>vstoken0</timg:VideoSourceToken>\r\n      <timg:ImagingSettings>\r\n        <tt:IrCutFilter>Off</tt:IrCutFilter>\r\n      </timg:ImagingSettings>\r\n    </timg:SetImagingSettings>\r\n  </s:Body>\r\n</s:Envelope>"
+				},
+				"url": {
+					"raw": "http://192.168.60.50:6688/onvif/PTZ",
+					"protocol": "http",
+					"host": [
+						"192",
+						"168",
+						"60",
+						"50"
+					],
+					"port": "6688",
+					"path": [
+						"onvif",
+						"PTZ"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

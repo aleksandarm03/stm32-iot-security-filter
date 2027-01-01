@@ -1,0 +1,5 @@
+requests
+scapy
+pyserial
+flask
+fpdf2

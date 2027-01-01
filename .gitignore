@@ -1,0 +1,16 @@
+# build output and IDE state
+stm-network-filter/Debug/
+stm-network-filter/Release/
+.metadata/
+*.launch
+__pycache__/
+*.pyc
+tests/test_filter
+
+# secrets and local data
+smart-lock-esp8266/smart_lock/config.h
+.env
+captures/*
+!captures/.gitkeep
+control/monitor/data/*
+!control/monitor/data/.gitignore

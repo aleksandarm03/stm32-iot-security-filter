@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IoT-LAB — STM32 Filter</title>
+  <link rel="stylesheet" href="/static/style.css?v=8">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark">SF</div>
+      <div>
+        <p class="eyebrow">IoT-LAB SOC</p>
+        <h1>STM32 Network Filter</h1>
+      </div>
+    </div>
+    <nav class="nav" aria-label="Primary">
+      <a class="nav-link" href="#live" data-page="live">Live</a>
+      <a class="nav-link" href="#incidents" data-page="incidents">Incidents</a>
+      <a class="nav-link" href="#history" data-page="history">History</a>
+      <a class="nav-link" href="#reports" data-page="reports">Reports</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="btn filter-on" id="btnFilterArm" title="Toggle STM32 protection">Protection ON</button>
+      <button type="button" class="btn" id="btnNotify">Enable alerts</button>
+      <div class="status-box">
+        <span id="linkDot" class="dot off"></span>
+        <div>
+          <strong id="linkLabel">Waiting for UART…</strong>
+          <p id="linkMeta">—</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="page-live" class="page">
+    <p id="bypassBanner" class="bypass-banner hidden">Protection is OFF — STM32 still proxies HTTP/ONVIF, but forwards every request (no IP whitelist, nonce or replay check).</p>
+    <section class="kpis">
+      <article class="kpi ok"><span>Forwarded (session)</span><strong id="kpiFwd">0</strong></article>
+      <article class="kpi bad"><span>Blocked (session)</span><strong id="kpiBlk">0</strong></article>
+      <article class="kpi warn"><span>Replay (session)</span><strong id="kpiRep">0</strong></article>
+      <article class="kpi warn"><span>Unauthorized IP</span><strong id="kpiUnauth">0</strong></article>
+      <article class="kpi"><span>Uptime</span><strong id="kpiUp">0s</strong></article>
+    </section>
+    <section class="health" id="healthRow"></section>
+    <section class="grid">
+      <article class="card">
+        <h2>Smart lock</h2>
+        <ul class="bars" id="lockBars"></ul>
+      </article>
+      <article class="card">
+        <h2>Camera</h2>
+        <ul class="bars" id="camBars"></ul>
+      </article>
+      <article class="card wide">
+        <h2>Live events</h2>
+        <p class="raw" id="lastRaw">last UART line: —</p>
+        <div class="feed" id="feed"></div>
+      </article>
+    </section>
+  </section>
+
+  <section id="page-incidents" class="page">
+    <section class="kpis kpis-4">
+      <article class="kpi bad"><span>Unique attackers</span><strong id="kpiAtk">0</strong></article>
+      <article class="kpi bad"><span>Blocked (history)</span><strong id="kpiHistBlk">0</strong></article>
+      <article class="kpi ok"><span>Allowed (history)</span><strong id="kpiHistFwd">0</strong></article>
+      <article class="kpi"><span>Total events</span><strong id="kpiHistTot">0</strong></article>
+    </section>
+    <section class="grid">
+      <article class="card wide">
+        <h2>Incidents</h2>
+        <p class="hint">One card = source IP + block reason. Click a card to open History.</p>
+        <div class="incidents" id="incidentCards"></div>
+      </article>
+      <article class="card wide">
+        <h2>Activity — last 24 hours</h2>
+        <canvas id="chartTimeline" width="920" height="220"></canvas>
+      </article>
+      <article class="card">
+        <h2>Sources by IP</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Source IP</th>
+                <th>Blocked</th>
+                <th>Replay</th>
+                <th>Unauthorized</th>
+                <th>Last seen</th>
+              </tr>
+            </thead>
+            <tbody id="attackerBody"></tbody>
+          </table>
+        </div>
+      </article>
+      <article class="card">
+        <h2>Block reasons</h2>
+        <canvas id="chartReasons" width="440" height="220"></canvas>
+      </article>
+    </section>
+  </section>
+
+  <section id="page-history" class="page">
+    <article class="card wide">
+      <div class="card-head">
+        <h2>Event history</h2>
+        <div class="filters">
+          <select id="fltSev">
+            <option value="">all statuses</option>
+            <option value="block">blocked</option>
+            <option value="allow">allowed</option>
+            <option value="info">info</option>
+          </select>
+          <select id="fltReason">
+            <option value="">all reasons</option>
+            <option value="replay">replay</option>
+            <option value="unauthorized_ip">unauthorized IP</option>
+            <option value="no_nonce">missing nonce</option>
+            <option value="parse_error">malformed request</option>
+            <option value="ok">ok</option>
+          </select>
+          <input id="fltIp" type="text" placeholder="filter by IP" autocomplete="off">
+          <button type="button" class="btn" id="btnFilter">Apply</button>
+        </div>
+      </div>
+      <div class="table-wrap tall">
+        <table>
+          <thead>
+            <tr>
+              <th>Time (UTC)</th>
+              <th>IP</th>
+              <th>Device</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Operation</th>
+            </tr>
+          </thead>
+          <tbody id="histBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section id="page-reports" class="page">
+    <article class="card wide report-card">
+      <h2>Export</h2>
+      <p class="lead">Download a formal attack report for the thesis defense, or raw event data for analysis.</p>
+      <div class="export-row">
+        <a class="btn primary" id="btnPdf" href="/api/report.pdf">Download PDF</a>
+        <a class="btn" id="btnReport" href="/api/report">Download HTML</a>
+        <a class="btn ghost" id="btnCsv" href="/api/history.csv">Download CSV</a>
+      </div>
+      <ul class="export-notes">
+        <li><strong>PDF</strong> — formatted report: KPIs, device health, incidents, block log.</li>
+        <li><strong>HTML</strong> — same content, opens in the browser.</li>
+        <li><strong>CSV</strong> — raw rows for Excel, respects History filters.</li>
+      </ul>
+    </article>
+  </section>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script src="/static/app.js?v=8"></script>
+</body>
+</html>
